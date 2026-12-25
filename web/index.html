@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PitchVision · Match analysis</title>
+<link rel="stylesheet" href="style.css?v=23">
+<link rel="icon" href="mark.svg">
+<header><div class="bar row">
+  <div class="brand row"><img src="mark.svg" width="32" alt="">PitchVision</div>
+  
+  <button id="sample" class="push" hidden>Open study</button>
+  <button id="open"><svg viewBox="0 0 24 24"><path d="M12 16V3M6 9l6-6 6 6M3 14v6h18v-6"/></svg>Open clip</button>
+  <input type="file" id="input" accept="video/*" hidden>
+  <button id="save" aria-description="Full clip · Tracks and possession estimates" disabled>Export JSON</button>
+</div></header>
+<main>
+  <div id="notice" role="alert" hidden></div>
+  <div class="lead row">
+    <div><div class="eyebrow" id="eyebrow">SoccerTrack &nbsp;/&nbsp; Reconstructed view</div>
+      <h1 id="title">Blue <span>vs</span> White</h1></div>
+    <div class="push row filters" role="group" aria-label="Visible teams">
+      <button data-team="all" aria-pressed="true">Both teams</button>
+      <button data-team="blue" aria-pressed="false"><i class="blue"></i>Blue</button>
+      <button data-team="white" aria-pressed="false"><i class="white"></i>White</button>
+    </div>
+  </div>
+  <div id="desk" hidden>
+    <div class="columns">
+      <section class="player">
+          <div class="row transport">
+            <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="playIcon"><path d="M6 4L20 12 6 20Z"/></svg></button>
+            <button id="prev" aria-label="Previous frame"><svg viewBox="0 0 24 24"><path d="M5 5v14m14 0L9 12l10-7z"/></svg></button>
+            <button id="next" aria-label="Next frame"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 19l10-7L5 5z"/></svg></button>
+            <output id="time"></output>
+            <select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+            <div class="push row toggles">
+              <button id="ids" aria-pressed="true">Tracks</button>
+              <button id="paths" aria-pressed="true">Trails</button>
+            </div>
+          </div>
+        <div class="broadcast" id="broadcast">
+          <div class="board-tools row">
+            <button id="territory" aria-pressed="true">Territory</button>
+            <button id="passing" aria-pressed="true">Passing lanes</button>
+            <button class="push" id="swap" aria-pressed="false">Enlarge tracks</button>
+          </div>
+          <div id="board">
+          <svg id="field" viewBox="-12 -12 654 432" aria-label="Projected player positions">
+            <defs>
+              <radialGradient id="blueZone" cx=".55" cy=".54" r=".76">
+                <stop stop-color="#2475ff" stop-opacity=".88"/>
+                <stop offset="1" stop-color="#003ab5" stop-opacity=".44"/>
+              </radialGradient>
+              <radialGradient id="whiteZone" cx=".55" cy=".54" r=".76">
+                <stop stop-color="#bce8ce" stop-opacity=".52"/>
+                <stop offset="1" stop-color="#296258" stop-opacity=".25"/>
+              </radialGradient>
+            </defs>
+            <g id="cells"></g>
+            <path d="M0 0H630V408H0ZM315 0V408M0 83H99V325H0M630 83H531V325H630M0 149H33V259H0M630 149H597V259H630M99 160A55 55 0 0 1 99 248M531 160A55 55 0 0 0 531 248M0 182H-8V226H0M630 182H638V226H630"/>
+            <circle cx="315" cy="204" r="55"/><circle cx="315" cy="204" r="3"/><circle cx="66" cy="204" r="3"/><circle cx="564" cy="204" r="3"/>
+            <g id="routes"></g>
+            <g id="dots"></g>
+          </svg>
+          </div>
+          <div class="area"><span id="blueArea"></span><div><i id="split"></i></div><span id="whiteArea"></span></div>
+        </div>
+        <div class="console">
+          <div class="timeline">
+            <div id="stripe"></div><div id="cursor"></div>
+            <input type="range" aria-label="Seek frame" min="0" max="149" value="0" id="seek">
+          </div>
+          <div class="row" id="ticks"></div>
+          <div class="row legend"><strong id="position"></strong><span id="ball" class="push"></span></div>
+        </div>
+      </section>
+      <aside>
+        <section class="map">
+          <div class="row"><h2 id="sideTitle">Camera coordinates</h2><small id="count" class="push"></small></div>
+        <div class="stage" id="stage">
+          <canvas width="1280" height="720" id="frame" aria-label="Camera coordinates or local video frame"></canvas>
+          <svg id="overlay" viewBox="0 0 1280 720" aria-label="Video tracking overlay"></svg>
+          <div id="stamp"></div>
+        </div>
+          <div class="row"><select id="track" aria-label="Follow a track"></select><span class="push" id="location"></span></div>
+          <p id="trackNote"></p>
+        </section>
+        <section class="passing">
+          <div class="row"><h2>Passing lanes</h2><strong class="push" id="passer"></strong></div>
+          <div id="options"></div>
+          <p id="explain"></p>
+        </section>
+        <section class="stats">
+          <div class="row"><h2>Possession estimate</h2><small class="push">Full clip</small></div>
+          <div id="shares"></div>
+          <div id="breakdown" class="row"></div>
+          <p id="method"></p>
+        </section>
+      </aside>
+    </div>
+    <details id="study">
+      <summary><span>Tracking quality</span><span id="quality"></span></summary>
+      <div id="about"></div>
+      <p class="limit">Territory divides the 105 × 68 m pitch by the nearest observed player. Shares use both teams even when one is hidden. The three clearest straight routes to teammates within 40 m are ranked by the nearest rival’s distance from the segment. These estimates ignore speed, offside and interception time. No pass is inferred.</p>
+    </details>
+    <footer class="row"><span id="credit"></span><span class="push">Space to play · Arrow keys to step</span></footer>
+  </div>
+  <div id="loading" role="status">Loading the local study…</div>
+</main>
+<dialog aria-labelledby="calibrate">
+  <div class="row"><h2 id="calibrate">Calibrate your pitch</h2><button class="push" id="close">Cancel</button></div>
+  <p>Use a fixed overhead view with blue and white kits. Only the first 30 seconds are analyzed, on this device. No ball labels are imported.</p>
+  <div class="stage"><canvas id="preview" width="1280" height="720" aria-label="Click pitch corners clockwise from top left"></canvas></div>
+  <div class="row"><strong id="step" role="status"></strong><button class="push" id="undo">Undo</button><button id="run" disabled>Analyze clip</button></div>
+</dialog>
+<script type="module" src="app.mjs?v=23"></script>
+</html>
