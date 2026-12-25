@@ -4,6 +4,8 @@
 
 [Replay the play](https://adhityan924.github.io/pitchvision/web/) · [Analyze your own clip](GUIDE.md) · [Methods and evaluation](METHODS.md) · [Architecture](DESIGN.md)
 
+![PitchVision showing the reconstructed tracking replay and mapped passing lanes](docs/replay.jpg)
+
 ## Try it in a minute
 
 1. Press **Play**, then pause as the ball moves. Use **Previous frame** and **Next frame** to inspect the change.
